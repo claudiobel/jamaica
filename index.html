@@ -1,40 +1,806 @@
 <!DOCTYPE html>
-<!--
- Copyright 2024 Google LLC
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío Jamaica</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo para la fuente Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        /* Clases para los mensajes de resultado */
+        .mensaje-exito {
+            background-color: #dcfce7; /* green-100 */
+            border-left: 5px solid #22c55e; /* green-500 */
+            color: #166534; /* green-800 */
+            animation: fadeIn 0.5s ease;
+        }
+        .mensaje-error {
+            background-color: #fee2e2; /* red-100 */
+            border-left: 5px solid #ef4444; /* red-500 */
+            color: #991b1b; /* red-800 */
+            animation: fadeIn 0.5s ease;
+        }
+        /* Mensaje para la pista de Gemini */
+        .mensaje-pista {
+            background-color: #f3e8ff; /* purple-100 */
+            border-left: 5px solid #a855f7; /* purple-500 */
+            color: #581c87; /* purple-800 */
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Estilo para el loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
 
- Licensed under the Apache License, Version 2.0 (the "License");
- you may not use this file except in compliance with the License.
- You may obtain a copy of the License at
+    <!-- Contenedor principal de la App -->
+    <div class="bg-white w-full max-w-md mx-auto shadow-xl rounded-2xl overflow-hidden" style="min-height: 90vh;">
+        
+        <!-- 1. Pantalla de Carga / Autenticación -->
+        <div id="pantalla-loading" class="p-8 flex flex-col items-center justify-center h-full" style="min-height: 90vh;">
+            <div class="loader"></div>
+            <p class="mt-4 text-gray-600">Conectando...</p>
+        </div>
 
-      http://www.apache.org/licenses/LICENSE-2.0
+        <!-- 2. Pantalla de Login (NUEVA) -->
+        <div id="pantalla-login" class="p-8 flex flex-col justify-center h-full hidden" style="min-height: 90vh;">
+            <h1 class="text-4xl font-bold text-blue-600 mb-8 text-center">Jamaica</h1>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">Iniciar Sesión</h2>
+            <div id="login-error-message" class="text-red-500 text-center mb-4 min-h-[1.5rem]"></div>
+            <input type="email" id="login-email" placeholder="Correo @liceopullinque.cl" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <input type="password" id="login-password" placeholder="Contraseña" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <button id="btn-login" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-blue-700">Entrar</button>
+            <p class="text-center mt-6 text-gray-600">
+                ¿No tienes cuenta? <button id="btn-show-register" class="font-semibold text-blue-600 hover:underline">Regístrate</button>
+            </p>
+        </div>
+        
+        <!-- 3. Pantalla de Registro (NUEVA) -->
+        <div id="pantalla-register" class="p-8 flex flex-col justify-center h-full hidden" style="min-height: 90vh;">
+            <h1 class="text-4xl font-bold text-blue-600 mb-8 text-center">Jamaica</h1>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">Registro</h2>
+            <div id="register-error-message" class="text-red-500 text-center mb-4 min-h-[1.5rem]"></div>
+            <input type="text" id="register-name" placeholder="Nombre Completo" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <input type="text" id="register-course" placeholder="Curso (Ej: 8vo B)" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <input type="email" id="register-email" placeholder="Correo @liceopullinque.cl" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <input type="password" id="register-password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-lg mb-4">
+            <button id="btn-register" class="w-full bg-green-600 text-white py-3 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-green-700">Crear Cuenta</button>
+            <p class="text-center mt-6 text-gray-600">
+                ¿Ya tienes cuenta? <button id="btn-show-login" class="font-semibold text-blue-600 hover:underline">Inicia Sesión</button>
+            </p>
+        </div>
 
- Unless required by applicable law or agreed to in writing, software
- distributed under the License is distributed on an "AS IS" BASIS,
- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- See the License for the specific language governing permissions and
- limitations under the License.
--->
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Google Pay API for Web</title>
-  </head>
+        <!-- 4. Pantalla de Inicio (Post-Login, antes 'pantalla-inicio') -->
+        <div id="pantalla-inicio-juego" class="p-8 flex flex-col items-center justify-center h-full hidden" style="min-height: 90vh;">
+            <h1 class="text-4xl font-bold text-blue-600 mb-4">Jamaica</h1>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-8">Desafío 10 Minutos</h2>
+            
+            <!-- Mensaje de bienvenida (para usuarios logueados) -->
+            <p id="welcome-message" class="text-2xl font-semibold text-gray-700 mb-6 text-center"></p>
 
-  <body>
-    <div id="gpay-container"></div>
-    <p>Transaction info and errors will be logged to the console.</p>
-    <script type="text/javascript" src="main.js"></script>
-    <script async src="https://pay.google.com/gp/p/js/pay.js" onload="onGooglePayLoaded()"></script>
+            <!-- Botón de Comenzar (para usuarios logueados) -->
+            <button id="btn-iniciar-juego" class="w-full bg-blue-600 text-white py-4 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-blue-700 transition-all duration-300 mt-6">
+                ¡Comenzar!
+            </button>
+            <button id="btn-ver-leaderboard" class="w-full bg-gray-200 text-gray-800 py-3 px-6 rounded-lg font-semibold text-md hover:bg-gray-300 transition-all duration-300 mt-4">
+                Ver Puntuaciones
+            </button>
+            <button id="btn-logout" class="w-full text-red-500 py-2 px-6 rounded-lg font-semibold text-md hover:bg-red-100 transition-all duration-300 mt-8">
+                Cerrar Sesión
+            </button>
+        </div>
 
-    <div class="container" style="display: flex; align-items: center">
-      <p>If running on IDX, Click</p>
-      <img
-        src="https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/open_in_new/default/40px.svg"
-        width="32"
-        alt="open new window icon"
-      />
-      <p>to open this page in a separate window in order for the Google Pay button to work.</p>
+        <!-- 5. Pantalla de Juego -->
+        <div id="pantalla-juego" class="p-6 flex flex-col h-full hidden" style="min-height: 90vh;">
+            <!-- Cabecera del Juego (Timer y Score) -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-2xl font-bold text-red-600 bg-red-100 px-4 py-2 rounded-lg">
+                    <span id="timer">10:00</span>
+                </div>
+                <div class="text-2xl font-bold text-green-600 bg-green-100 px-4 py-2 rounded-lg">
+                    Puntos: <span id="score">0</span>
+                </div>
+            </div>
+
+            <!-- Objetivo -->
+            <div class="bg-blue-100 border-l-8 border-blue-500 rounded-lg p-6 mb-6 shadow-md">
+                <h2 class="text-xl font-semibold text-gray-700 mb-2">Valor Objetivo:</h2>
+                <div class="flex justify-center items-center gap-4">
+                    <div id="azul-superior" class="text-5xl font-bold text-blue-700">0</div>
+                    <div class="text-4xl font-light text-blue-500">+</div>
+                    <div id="azul-inferior" class="text-5xl font-bold text-blue-700">0</div>
+                    <div class="text-4xl font-light text-blue-500">=</div>
+                    <div id="valor-objetivo" class="text-6xl font-black text-blue-900">0</div>
+                </div>
+            </div>
+
+            <!-- Números Verdes (Disponibles) -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-3 text-center">Números Disponibles:</h3>
+                <div class="grid grid-cols-5 gap-3">
+                    <div id="verde-1" class="text-4xl font-bold text-white bg-green-500 h-16 w-16 flex items-center justify-center rounded-lg shadow-md">0</div>
+                    <div id="verde-2" class="text-4xl font-bold text-white bg-green-500 h-16 w-16 flex items-center justify-center rounded-lg shadow-md">0</div>
+                    <div id="verde-3" class="text-4xl font-bold text-white bg-green-500 h-16 w-16 flex items-center justify-center rounded-lg shadow-md">0</div>
+                    <div id="verde-4" class="text-4xl font-bold text-white bg-green-500 h-16 w-16 flex items-center justify-center rounded-lg shadow-md">0</div>
+                    <div id="verde-5" class="text-4xl font-bold text-white bg-green-500 h-16 w-16 flex items-center justify-center rounded-lg shadow-md">0</div>
+                </div>
+            </div>
+            
+            <!-- Interfaz de Solución -->
+            <div class="flex-grow flex flex-col justify-end">
+                <div id="mensaje-resultado" class="p-4 rounded-lg mb-4 min-h-[60px] text-center font-medium"></div>
+                
+                <input type="text" id="solucion-input" class="w-full px-4 py-4 border border-gray-300 rounded-lg shadow-sm text-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej: (7*5)+1-1">
+                
+                <div class="grid grid-cols-2 gap-4 mt-4">
+                    <button id="btn-verificar" class="w-full bg-green-600 text-white py-4 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-green-700 transition-all duration-300">
+                        Verificar
+                    </button>
+                    <button id="btn-pasar" class="w-full bg-yellow-500 text-white py-4 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-yellow-600 transition-all duration-300">
+                        Pasar
+                    </button>
+                </div>
+                 <!-- BOTÓN GEMINI -->
+                 <button id="btn-pedir-pista" class="w-full bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold text-md hover:bg-purple-700 transition-all duration-300 mt-4 disabled:opacity-50">
+                    ✨ Pedir Pista
+                 </button>
+                 <button id="btn-terminar-juego" class="w-full bg-red-600 text-white py-3 px-6 rounded-lg font-semibold text-md hover:bg-red-700 transition-all duration-300 mt-4">
+                    Terminar Juego
+                </button>
+            </div>
+        </div>
+
+        <!-- 6. Pantalla de Fin de Juego (Modal) -->
+        <div id="pantalla-fin" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-6 hidden z-50">
+            <div class="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm w-full">
+                <h2 class="text-4xl font-bold text-blue-600 mb-4">¡Tiempo!</h2>
+                <p class="text-lg text-gray-700 mb-2">Tu puntuación final es:</p>
+                <div id="score-final" class="text-8xl font-black text-gray-800 mb-6">0</div>
+                <div id="mensaje-guardando" class="flex items-center justify-center text-gray-600 mb-4 hidden">
+                    <div class="loader-small" style="border: 3px solid #f3f3f3; border-top: 3px solid #3498db; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite;"></div>
+                    <span class="ml-2">Guardando puntuación...</span>
+                </div>
+                <button id="btn-ver-leaderboard-fin" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-blue-700 transition-all duration-300">
+                    Ver Puntuaciones
+                </button>
+                <button id="btn-jugar-denuevo" class="w-full bg-gray-200 text-gray-800 py-3 px-6 rounded-lg font-semibold text-md hover:bg-gray-300 transition-all duration-300 mt-4">
+                    Jugar de Nuevo
+                </button>
+            </div>
+        </div>
+
+        <!-- 7. Pantalla de Leaderboard (Modal) -->
+        <div id="pantalla-leaderboard" class="fixed inset-0 bg-gray-100 p-6 z-40 hidden overflow-y-auto">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Tabla de Puntuaciones</h2>
+            <div id="leaderboard-lista" class="space-y-3">
+                <!-- Las puntuaciones se cargarán aquí -->
+                <div class="text-center text-gray-500">Cargando puntuaciones...</div>
+            </div>
+            <button id="btn-cerrar-leaderboard" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-bold text-lg shadow-lg hover:bg-blue-700 transition-all duration-300 mt-8">
+                Cerrar
+            </button>
+        </div>
+
     </div>
-  </body>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // -------------------------------------------------------------------------
+        // --- ¡¡¡GUÍA IMPORTANTE DE CONFIGURACIÓN DE FIREBASE!!! ---
+        // -------------------------------------------------------------------------
+        // Has encontrado varios errores (auth/operation-not-allowed, 
+        // auth/configuration-not-found, Missing or insufficient permissions).
+        // NINGUNO de estos son errores del código, sino de la CONFIGURACIÓN
+        // de tu proyecto en la Consola de Firebase.
+        //
+        // POR FAVOR, COMPLETA ESTOS 3 PASOS:
+        //
+        // 1. HABILITAR "Email/Password" (Arregla 'auth/operation-not-allowed'):
+        //    - Ve a: Firebase Console -> Authentication -> Sign-in method
+        //    - Habilita el proveedor "Email/Password" y guarda.
+        //
+        // 2. CONFIGURAR REGLAS DE FIRESTORE (Arregla 'Missing or insufficient permissions'):
+        //    - Ve a: Firebase Console -> Firestore Database -> Rules (Reglas)
+        //    - Borra todo y pega esto:
+        //
+        //      rules_version = '2';
+        //      service cloud.firestore {
+        //        match /databases/{database}/documents {
+        //          match /{document=**} {
+        //            allow read, write: if false;
+        //          }
+        //          // Esta regla permite a CUALQUIER usuario AUTENTICADO
+        //          // leer y escribir en la colección pública de puntuaciones.
+        //          match /artifacts/{appId}/public/data/scores/{scoreId} {
+        //            allow read, write: if request.auth != null;
+        //          }
+        //        }
+        //      }
+        //
+        //    - Haz clic en "Publicar".
+        //
+        // 3. VERIFICAR API KEY (Arregla 'auth/configuration-not-found'):
+        //    - Ve a: Google Cloud Console -> APIs & Services -> Credentials
+        //    - Busca tu API Key (la que está en `firebaseConfig`).
+        //    - Asegúrate que en "Application restrictions" NO esté restringida,
+        //      o si lo está, que permita el dominio donde se ejecuta la app.
+        //      (Para probar, ponla en "None" / "Ninguna" temporalmente).
+        //
+        // -------------------------------------------------------------------------
+
+        // Importar funciones de Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        // *** CAMBIOS EN AUTH ***
+        import { 
+            getAuth, 
+            onAuthStateChanged, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword,
+            updateProfile,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // Importar Analytics
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+
+        // --- Configuración de Firebase ---
+        // Se ha insertado la configuración de Firebase proporcionada por el usuario.
+        const firebaseConfig = {
+          apiKey: "AIzaSyC1fBph2lVli8Nrk-HAINJd_Ri05omnRBU",
+          authDomain: "jamaica-691c5.firebaseapp.com",
+          projectId: "jamaica-691c5",
+          storageBucket: "jamaica-691c5.firebasestorage.app",
+          messagingSenderId: "1042043542063",
+          appId: "1:1042043542063:web:7c0cdcf3434666ebc244da",
+          measurementId: "G-2DXGFRYE86"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const appId = firebaseConfig.appId; // Usamos el appId de la configuración
+        const analytics = getAnalytics(app); // Inicializar Analytics
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        setLogLevel('debug'); // Para ver logs en consola
+
+        // --- Configuración de Gemini ---
+        const GEMINI_API_KEY = "";
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+        const GEMINI_SYSTEM_PROMPT = "Eres un asistente de matemáticas experto en el juego Jamaica. Tu tarea es dar una pista sutil para resolver el acertijo, pero NUNCA dar la respuesta completa. La pista debe estar en español, ser breve (idealmente una línea), y guiar al usuario. Por ejemplo: 'Intenta multiplicar los números más grandes' o 'Busca una resta que te acerque a 10'.";
+
+        // --- Variables Globales del Juego ---
+        let valorObjetivo = 0;
+        let numerosVerdes = [];
+        let numerosAzules = { superior: 0, inferior: 0 };
+        
+        let timerInterval = null;
+        let timeLeft = 600; // 10 minutos en segundos
+        let currentScore = 0;
+        let currentUserName = "Anónimo";
+        let currentUserId = null;
+        let isGameActive = false;
+
+        // --- Elementos del DOM ---
+        const pantallas = {
+            loading: document.getElementById('pantalla-loading'),
+            login: document.getElementById('pantalla-login'),
+            register: document.getElementById('pantalla-register'),
+            inicioJuego: document.getElementById('pantalla-inicio-juego'), // Renombrada
+            juego: document.getElementById('pantalla-juego'),
+            fin: document.getElementById('pantalla-fin'),
+            leaderboard: document.getElementById('pantalla-leaderboard')
+        };
+
+        const dom = {
+            // Pantalla Login
+            loginEmail: document.getElementById('login-email'),
+            loginPassword: document.getElementById('login-password'),
+            btnLogin: document.getElementById('btn-login'),
+            btnShowRegister: document.getElementById('btn-show-register'),
+            loginErrorMessage: document.getElementById('login-error-message'),
+            // Pantalla Register
+            registerName: document.getElementById('register-name'),
+            registerCourse: document.getElementById('register-course'),
+            registerEmail: document.getElementById('register-email'),
+            registerPassword: document.getElementById('register-password'),
+            btnRegister: document.getElementById('btn-register'),
+            btnShowLogin: document.getElementById('btn-show-login'),
+            registerErrorMessage: document.getElementById('register-error-message'),
+            // Pantalla Inicio Juego
+            btnIniciar: document.getElementById('btn-iniciar-juego'),
+            welcomeMessage: document.getElementById('welcome-message'),
+            btnVerLeaderboard: document.getElementById('btn-ver-leaderboard'),
+            btnLogout: document.getElementById('btn-logout'),
+            // Pantalla Juego
+            timerDisplay: document.getElementById('timer'),
+            scoreDisplay: document.getElementById('score'),
+            azulSuperior: document.getElementById('azul-superior'),
+            azulInferior: document.getElementById('azul-inferior'),
+            valorObjetivo: document.getElementById('valor-objetivo'),
+            solucionInput: document.getElementById('solucion-input'),
+            mensajeResultado: document.getElementById('mensaje-resultado'),
+            btnVerificar: document.getElementById('btn-verificar'),
+            btnPasar: document.getElementById('btn-pasar'),
+            btnPedirPista: document.getElementById('btn-pedir-pista'),
+            btnTerminar: document.getElementById('btn-terminar-juego'),
+            // Pantallas Modales
+            scoreFinal: document.getElementById('score-final'),
+            btnVerLeaderboardFin: document.getElementById('btn-ver-leaderboard-fin'),
+            btnJugarDeNuevo: document.getElementById('btn-jugar-denuevo'),
+            leaderboardLista: document.getElementById('leaderboard-lista'),
+            btnCerrarLeaderboard: document.getElementById('btn-cerrar-leaderboard'),
+            mensajeGuardando: document.getElementById('mensaje-guardando')
+        };
+
+        const idsVerdes = ['verde-1', 'verde-2', 'verde-3', 'verde-4', 'verde-5'];
+
+        // --- FUNCIONES DE GEMINI API ---
+
+        async function callGeminiApi(userPrompt, systemPrompt, retries = 5, delay = 1000) {
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    if (response.status === 429 && retries > 0) { // Throttling
+                        await new Promise(res => setTimeout(res, delay));
+                        return callGeminiApi(userPrompt, systemPrompt, retries - 1, delay * 2);
+                    }
+                    throw new Error(`Error en API: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    return candidate.content.parts[0].text;
+                } else {
+                    throw new Error("Respuesta de API inesperada o vacía.");
+                }
+            } catch (error) {
+                console.error("Error llamando a Gemini:", error);
+                if (retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return callGeminiApi(userPrompt, systemPrompt, retries - 1, delay * 2);
+                }
+                return "No se pudo obtener una pista en este momento.";
+            }
+        }
+
+        async function handlePedirPista() {
+            if (!isGameActive) return;
+
+            dom.btnPedirPista.disabled = true;
+            dom.btnPedirPista.textContent = "Pensando...";
+            mostrarMensaje("✨ Buscando una pista...", "pista");
+
+            const userPrompt = `Dame una pista para alcanzar el objetivo ${valorObjetivo} usando algunos de estos números: ${numerosVerdes.join(', ')}.`;
+            
+            try {
+                const hintText = await callGeminiApi(userPrompt, GEMINI_SYSTEM_PROMPT);
+                mostrarMensaje(`✨ Pista: ${hintText}`, "pista");
+            } catch (error) {
+                console.error("Error al obtener pista:", error);
+                mostrarMensaje("No se pudo cargar la pista. Intenta de nuevo.", "error");
+            }
+
+            dom.btnPedirPista.disabled = false;
+            dom.btnPedirPista.textContent = "✨ Pedir Pista";
+        }
+
+
+        // --- DEFINICIÓN DE FUNCIONES DE JUEGO ---
+
+        function mostrarPantalla(id) {
+            Object.values(pantallas).forEach(p => p.classList.add('hidden'));
+            if (pantallas[id]) {
+                pantallas[id].classList.remove('hidden');
+            }
+        }
+        
+        function mostrarModal(id) {
+            if (pantallas[id]) {
+                pantallas[id].classList.remove('hidden');
+            }
+        }
+        
+        function ocultarModal(id) {
+            if (pantallas[id]) {
+                pantallas[id].classList.add('hidden');
+            }
+        }
+
+        function aleatorioEntre(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generarAzulSuperior() {
+            let numAleatorio = aleatorioEntre(10, 90);
+            return Math.round(numAleatorio / 10) * 10;
+        }
+
+        function generarVerdes() {
+            let verdes = [];
+            for (let i = 0; i < 5; i++) {
+                verdes.push(aleatorioEntre(1, 9));
+            }
+            return verdes;
+        }
+
+        function iniciarJuego() {
+            timeLeft = 600;
+            currentScore = 0;
+            dom.timerDisplay.textContent = "10:00";
+            dom.scoreDisplay.textContent = "0";
+            isGameActive = true;
+            
+            mostrarPantalla('juego');
+            generarNuevoAcertijo();
+            
+            timerInterval = setInterval(actualizarTimer, 1000);
+        }
+
+        function actualizarTimer() {
+            if (!isGameActive) return;
+
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            dom.timerDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+            if (timeLeft <= 0) {
+                terminarJuego();
+            }
+        }
+
+        // --- NUEVAS FUNCIONES DE AUTH ---
+
+        function showLoginError(message) {
+            dom.loginErrorMessage.textContent = message;
+        }
+        
+        function showRegisterError(message) {
+            dom.registerErrorMessage.textContent = message;
+        }
+
+        async function handleLogin() {
+            showLoginError(""); // Limpiar error
+            const email = dom.loginEmail.value;
+            const password = dom.loginPassword.value;
+            if (!email || !password) {
+                return showLoginError("Ingresa correo y contraseña.");
+            }
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                // onAuthStateChanged se encargará del resto
+            } catch (error) {
+                console.error("Error en login:", error.code);
+                showLoginError("Correo o contraseña incorrectos.");
+            }
+        }
+
+        async function handleRegister() {
+            showRegisterError(""); // Limpiar error
+            const name = dom.registerName.value;
+            const course = dom.registerCourse.value;
+            const email = dom.registerEmail.value;
+            const password = dom.registerPassword.value;
+
+            // Validación
+            if (!name || !course || !email || !password) {
+                return showRegisterError("Todos los campos son obligatorios.");
+            }
+            if (!email.endsWith('@liceopullinque.cl')) {
+                return showRegisterError("El correo debe ser del dominio @liceopullinque.cl");
+            }
+            if (password.length < 6) {
+                return showRegisterError("La contraseña debe tener al menos 6 caracteres.");
+            }
+            
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                // Guardar nombre en el perfil de Auth
+                await updateProfile(user, { displayName: name });
+                
+                // Opcional: Guardar el curso en Firestore (requeriría otra colección 'users')
+                console.log("Curso registrado (no guardado en DB):", course); 
+
+                // onAuthStateChanged se encargará de mover al usuario
+            } catch (error) {
+                console.error("Error en registro:", error.code);
+                if (error.code === 'auth/email-already-in-use') {
+                    showRegisterError("Este correo ya está registrado.");
+                } else if (error.code === 'auth/operation-not-allowed') {
+                    // Mensaje de error mejorado
+                    showRegisterError("Error: El registro por correo no está habilitado en Firebase. (Ver consola)");
+                } else if (error.code === 'auth/configuration-not-found') {
+                    showRegisterError("Error de config: No se encuentra la API Key. Revisa las restricciones de la llave. (Ver consola)");
+                } else {
+                    showRegisterError("Error al registrar la cuenta.");
+                }
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await signOut(auth);
+                // onAuthStateChanged se encargará de mover a 'login'
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+            }
+        }
+
+        // --- FIN FUNCIONES AUTH ---
+
+
+        function terminarJuego() {
+            if (!isGameActive) return; // Evitar doble ejecución
+            
+            isGameActive = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            
+            dom.scoreFinal.textContent = currentScore;
+            mostrarModal('fin');
+            dom.mensajeGuardando.classList.remove('hidden');
+            
+            guardarPuntuacion();
+        }
+
+        async function guardarPuntuacion() {
+            if (!currentUserId || !db) {
+                console.error("No hay usuario o DB para guardar.");
+                dom.mensajeGuardando.textContent = "Error al guardar.";
+                return;
+            }
+            
+            try {
+                const scoresCollectionPath = `artifacts/${appId}/public/data/scores`;
+                const scoresRef = collection(db, scoresCollectionPath);
+                
+                await addDoc(scoresRef, {
+                    name: currentUserName, // Se guarda el displayName
+                    score: currentScore,
+                    timestamp: new Date()
+                });
+                
+                console.log("Puntuación guardada");
+                dom.mensajeGuardando.classList.add('hidden');
+                
+            } catch (error) {
+                console.error("Error al guardar puntuación:", error);
+                dom.mensajeGuardando.textContent = "Error al guardar.";
+            }
+        }
+
+        function generarNuevoAcertijo() {
+            // ... (código sin cambios)
+            numerosAzules.superior = generarAzulSuperior();
+            numerosAzules.inferior = aleatorioEntre(1, 9); 
+            valorObjetivo = numerosAzules.superior + numerosAzules.inferior;
+            numerosVerdes = generarVerdes();
+            dom.azulSuperior.textContent = numerosAzules.superior;
+            dom.azulInferior.textContent = numerosAzules.inferior;
+            dom.valorObjetivo.textContent = valorObjetivo;
+            idsVerdes.forEach((id, index) => {
+                document.getElementById(id).textContent = numerosVerdes[index];
+            });
+            dom.solucionInput.value = '';
+            dom.mensajeResultado.textContent = '';
+            dom.mensajeResultado.className = 'p-4 rounded-lg mb-4 min-h-[60px] text-center font-medium';
+            dom.solucionInput.focus();
+        }
+
+        function verificarSolucion() {
+            // ... (código sin cambios)
+            if (!isGameActive) return;
+            const input = dom.solucionInput.value;
+            let resultadoCalculado;
+            if (input.trim() === '') {
+                mostrarMensaje('❌ Escribe una expresión.', 'error');
+                return;
+            }
+            try {
+                const expresionLimpia = input.replace(/[xX]/g, '*');
+                if (/[^0-9+\-*/(). ]/g.test(expresionLimpia)) {
+                    throw new Error("Caracteres no válidos");
+                }
+                resultadoCalculado = new Function('return ' + expresionLimpia)();
+            } catch (e) {
+                mostrarMensaje('❌ Error de sintaxis en la expresión.', 'error');
+                return;
+            }
+            const numerosUsadosEnInput = input.match(/\d+/g) || [];
+            let tempNumerosVerdes = [...numerosVerdes];
+            let numerosValidos = true;
+            for (const numStr of numerosUsadosEnInput) {
+                const num = parseInt(numStr, 10);
+                const index = tempNumerosVerdes.indexOf(num);
+                if (index > -1) {
+                    tempNumerosVerdes.splice(index, 1);
+                } else {
+                    numerosValidos = false;
+                    break;
+                }
+            }
+            if (resultadoCalculado === valorObjetivo && numerosValidos) {
+                currentScore++;
+                dom.scoreDisplay.textContent = currentScore;
+                mostrarMensaje(`🎉 ¡Correcto! ${input} = ${valorObjetivo}`, 'exito');
+                setTimeout(generarNuevoAcertijo, 1000);
+            } else if (resultadoCalculado === valorObjetivo && !numerosValidos) {
+                mostrarMensaje('⚠️ Resultado correcto, pero usaste números no disponibles.', 'error');
+            } else {
+                mostrarMensaje(`🙁 Incorrecto. Tu resultado: ${resultadoCalculado}`, 'error');
+            }
+        }
+
+        function mostrarMensaje(texto, tipo) {
+            dom.mensajeResultado.textContent = texto;
+            dom.mensajeResultado.classList.remove('mensaje-exito', 'mensaje-error', 'mensaje-pista');
+            dom.mensajeResultado.className = `p-4 rounded-lg mb-4 min-h-[60px] text-center font-medium mensaje-${tipo}`;
+        }
+        
+        function cargarLeaderboard() {
+            if (!auth.currentUser) {
+                console.warn("cargarLeaderboard() llamado sin usuario (auth.currentUser es null). Abortando.");
+                return;
+            }
+            if (!db) {
+                console.log("db no está listo para cargar leaderboard");
+                return;
+            }
+            
+            console.log("Intentando cargar leaderboard con UID:", auth.currentUser.uid);
+            const scoresCollectionPath = `artifacts/${appId}/public/data/scores`;
+            const scoresRef = collection(db, scoresCollectionPath);
+            
+            const q = query(scoresRef); 
+
+            onSnapshot(q, (snapshot) => {
+                console.log("Snapshot de leaderboard recibido");
+                let puntuaciones = [];
+                snapshot.forEach((doc) => {
+                    puntuaciones.push(doc.data());
+                });
+                puntuaciones.sort((a, b) => b.score - a.score);
+                dom.leaderboardLista.innerHTML = '';
+                if (puntuaciones.length === 0) {
+                     dom.leaderboardLista.innerHTML = '<div class="text-center text-gray-500">Aún no hay puntuaciones. ¡Sé el primero!</div>';
+                     return;
+                }
+                const topPuntuaciones = puntuaciones.slice(0, 20);
+                topPuntuaciones.forEach((data, index) => {
+                    const el = document.createElement('div');
+                    el.className = 'bg-white p-4 rounded-lg shadow flex justify-between items-center';
+                    el.innerHTML = `
+                        <div class="flex items-center">
+                            <span class="text-lg font-bold text-gray-700 w-8">${index + 1}.</span>
+                            <span class="text-lg font-semibold text-gray-900">${data.name || 'Anónimo'}</span>
+                        </div>
+                        <span class="text-2xl font-bold text-blue-600">${data.score}</span>
+                    `;
+                    dom.leaderboardLista.appendChild(el);
+                });
+            }, (error) => {
+                console.error("Error al cargar leaderboard:", error);
+                // ** CAMBIO AQUÍ: Mensaje de error más específico en la UI **
+                if (error.code === 'permission-denied' || error.code === 'missing-or-insufficient-permissions') {
+                    dom.leaderboardLista.innerHTML = '<div class="text-center text-red-500">Error: Permisos insuficientes. Por favor, revisa las Reglas de Seguridad de tu base de datos Firestore (ver Paso 2 en los comentarios del script).</div>';
+                } else {
+                    dom.leaderboardLista.innerHTML = '<div class="text-center text-red-500">Error al cargar las puntuaciones.</div>';
+                }
+            });
+        }
+        
+        function resetJuego() {
+            ocultarModal('fin');
+            ocultarModal('leaderboard');
+            mostrarPantalla('inicioJuego'); // Regresar a la pantalla de inicio (post-login)
+        }
+
+        // --- Autenticación y Carga (ACTUALIZADO) ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Usuario está logueado
+                currentUserId = user.uid;
+                currentUserName = user.displayName || "Usuario"; // Usar display name
+                console.log("Usuario autenticado:", currentUserName, currentUserId);
+                
+                // Configurar pantalla de inicio para usuario logueado
+                dom.welcomeMessage.textContent = `¡Hola, ${currentUserName}!`;
+                
+                // Mostrar pantalla de inicio-juego
+                mostrarPantalla('inicioJuego');
+                
+                cargarLeaderboard(); // Cargar leaderboard ahora que estamos logueados
+            
+            } else {
+                // No hay usuario, mostrar pantalla de login
+                currentUserId = null;
+                currentUserName = "Anónimo";
+                console.log("No hay usuario, mostrando pantalla de login.");
+                mostrarPantalla('login');
+            }
+        });
+
+        // --- Event Listeners (ACTUALIZADO) ---
+        
+        // Navegación Login/Register
+        dom.btnShowRegister.addEventListener('click', () => mostrarPantalla('register'));
+        dom.btnShowLogin.addEventListener('click', () => mostrarPantalla('login'));
+
+        // Acciones Auth
+        dom.btnLogin.addEventListener('click', handleLogin);
+        dom.btnRegister.addEventListener('click', handleRegister);
+        dom.btnLogout.addEventListener('click', handleLogout);
+
+        // Acciones Juego
+        dom.btnIniciar.addEventListener('click', iniciarJuego);
+        dom.btnVerificar.addEventListener('click', verificarSolucion);
+        dom.solucionInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                verificarSolucion();
+            }
+        });
+        dom.btnPasar.addEventListener('click', generarNuevoAcertijo);
+        dom.btnPedirPista.addEventListener('click', handlePedirPista);
+        dom.btnTerminar.addEventListener('click', () => {
+            if (isGameActive) {
+                terminarJuego();
+            }
+        });
+        
+        // Acciones Modales
+        dom.btnJugarDeNuevo.addEventListener('click', resetJuego);
+        dom.btnVerLeaderboardFin.addEventListener('click', () => {
+             ocultarModal('fin');
+             mostrarModal('leaderboard');
+        });
+        dom.btnVerLeaderboard.addEventListener('click', () => {
+            mostrarModal('leaderboard');
+        });
+        dom.btnCerrarLeaderboard.addEventListener('click', () => {
+            ocultarModal('leaderboard');
+            if (!isGameActive && dom.scoreFinal.textContent != "0") {
+                mostrarModal('fin');
+            } else if (!isGameActive) {
+                mostrarPantalla('inicioJuego'); // Regresar a inicio (post-login)
+            }
+        });
+
+    </script>
+</body>
 </html>
